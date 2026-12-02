@@ -72,8 +72,8 @@ private struct ReachLabels: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            if let r = state.reach75 { Text("7,5 t \(osloClock(r))") }
-            if let r = state.reach8 { Text("8 t \(osloClock(r))") }
+            if let r = state.reach75 { Text("\(shortHours(state.lowerNorm)) \(osloClock(r))") }
+            if let r = state.reach8 { Text("\(shortHours(state.upperNorm)) \(osloClock(r))") }
         }
         .font(.caption)
         .foregroundStyle(.secondary)

@@ -42,10 +42,11 @@ enum Demo {
             i += 1
             let source: StampSource = i % 4 == 0 ? .manual : .geofence
             context.insert(Period(start: at(day, p.0, p.1), end: at(day, p.2, p.3), source: source))
-            if p.4 != nil || p.5 != nil {
+            if p.4 != nil || p.5 != nil || p.2 >= 17 {
                 let s = DaySetting(day: day)
                 s.lunchMinutes = p.4
                 s.breakfast = p.5
+                if p.2 >= 17 { s.note = "Ble igjen for å bli ferdig med leveransen til Bergen" }
                 context.insert(s)
             }
         }

@@ -15,6 +15,8 @@ enum SettingsKey {
     static let outEnd = "outEnd"
     static let reminderEnabled = "reminderEnabled"
     static let reminderMinute = "reminderMinute"
+    static let noteAlertEnabled = "noteAlertEnabled"
+    static let noteAlertMinutes = "noteAlertMinutes"
 }
 
 enum SettingsDefault {
@@ -24,6 +26,8 @@ enum SettingsDefault {
     static let outStart = TimeWindow.defaultOut.startMinute
     static let outEnd = TimeWindow.defaultOut.endMinute
     static let reminderMinute = 18 * 60
+    static let noteAlertEnabled = true
+    static let noteAlertMinutes = 90
 }
 
 /// Lesbar kopi av innstillingene for tjenester utenfor SwiftUI.
@@ -38,6 +42,8 @@ struct AppSettings {
     var outWindow: TimeWindow
     var reminderEnabled: Bool
     var reminderMinute: Int
+    var noteAlertEnabled: Bool
+    var noteAlertMinutes: Int
 
     static var current: AppSettings {
         let d = UserDefaults.standard
@@ -54,7 +60,9 @@ struct AppSettings {
             outWindow: TimeWindow(startMinute: int(SettingsKey.outStart, SettingsDefault.outStart),
                                   endMinute: int(SettingsKey.outEnd, SettingsDefault.outEnd)),
             reminderEnabled: d.bool(forKey: SettingsKey.reminderEnabled),
-            reminderMinute: int(SettingsKey.reminderMinute, SettingsDefault.reminderMinute)
+            reminderMinute: int(SettingsKey.reminderMinute, SettingsDefault.reminderMinute),
+            noteAlertEnabled: d.object(forKey: SettingsKey.noteAlertEnabled) as? Bool ?? SettingsDefault.noteAlertEnabled,
+            noteAlertMinutes: int(SettingsKey.noteAlertMinutes, SettingsDefault.noteAlertMinutes)
         )
     }
 }
@@ -79,6 +87,9 @@ enum Fmt {
     static func dateTime(_ d: Date) -> String { dateTimeF.string(from: d) }
     static func signed(_ m: Int) -> String { MinutesFormat.signed(m) }
     static func duration(_ m: Int) -> String { MinutesFormat.unsigned(m) }
+
+    /// «7,5 t», «8 t» eller «7 t 45 min».
+    static func hoursShort(_ m: Int) -> String { shortHours(m) }
 
     static func clock(minute: Int) -> String {
         String(format: "%02d:%02d", minute / 60, minute % 60)

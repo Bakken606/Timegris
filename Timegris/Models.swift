@@ -42,6 +42,7 @@ final class DaySetting {
     var day: Date = Date.distantPast
     var lunchMinutes: Int? = nil
     var breakfast: Bool? = nil
+    var note: String? = nil
 
     init(day: Date) {
         self.day = Calendar.oslo.startOfDay(for: day)
@@ -100,4 +101,38 @@ final class GeofenceEvent {
         self.outcome = outcome
         self.didStamp = didStamp
     }
+}
+
+/// Regler som gjelder fra og med `validFrom`. Ny rad (eller oppdatert rad for i dag) hver gang reglene endres.
+@Model
+final class RuleRecord {
+    var validFrom: Date = Date.distantPast
+    var lowerNorm: Int = 450
+    var upperNorm: Int = 480
+    var lunch: Int = 30
+    var lunchThreshold: Int = 300
+    var breakfast: Int = 15
+    var mergeGap: Int = 10
+
+    init(validFrom: Date, rules: Rules) {
+        self.validFrom = Calendar.oslo.startOfDay(for: validFrom)
+        self.rules = rules
+    }
+
+    var rules: Rules {
+        get {
+            Rules(lowerNormMinutes: lowerNorm, upperNormMinutes: upperNorm, defaultLunchMinutes: lunch,
+                  lunchThresholdMinutes: lunchThreshold, breakfastMinutes: breakfast, mergeGapMinutes: mergeGap)
+        }
+        set {
+            lowerNorm = newValue.lowerNormMinutes
+            upperNorm = newValue.upperNormMinutes
+            lunch = newValue.defaultLunchMinutes
+            lunchThreshold = newValue.lunchThresholdMinutes
+            breakfast = newValue.breakfastMinutes
+            mergeGap = newValue.mergeGapMinutes
+        }
+    }
+
+    var version: RuleVersion { RuleVersion(validFrom: validFrom, rules: rules) }
 }

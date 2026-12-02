@@ -11,6 +11,11 @@ struct WidgetSnapshot: Codable {
     var options: DayOptions
     var balanceExcludingDay: Int
     var writtenAt: Date
+    var rules: Rules? = nil
+
+    private var calculator: DayCalculator { DayCalculator(rules: rules ?? .standard) }
+    var lowerNorm: Int { (rules ?? .standard).lowerNormMinutes }
+    var upperNorm: Int { (rules ?? .standard).upperNormMinutes }
 
     private static let key = "widgetSnapshot"
     private static var defaults: UserDefaults { UserDefaults(suiteName: appGroupID) ?? .standard }
@@ -30,7 +35,7 @@ struct WidgetSnapshot: Codable {
     var isStampedIn: Bool { openSince != nil }
 
     func dayResult(at date: Date) -> DayResult {
-        DayCalculator().calculate(periods: periods, options: options, day: day, now: date)
+        calculator.calculate(periods: periods, options: options, day: day, now: date)
     }
 
     func balance(at date: Date) -> Int {
@@ -44,7 +49,7 @@ struct WidgetSnapshot: Codable {
     }
 
     func reaching(_ target: Int, at date: Date) -> Date? {
-        DayCalculator().timeWhenReaching(targetWorkedMinutes: target, periods: periods, options: options, now: date)
+        calculator.timeWhenReaching(targetWorkedMinutes: target, periods: periods, options: options, now: date)
     }
 
     static var placeholder: WidgetSnapshot {
@@ -54,6 +59,13 @@ struct WidgetSnapshot: Codable {
                               options: DayOptions(), balanceExcludingDay: 6 * 60 + 35,
                               writtenAt: Date())
     }
+}
+
+/// «7,5 t», «8 t» eller «7 t 45 min».
+func shortHours(_ m: Int) -> String {
+    if m % 60 == 0 { return "\(m / 60) t" }
+    if m % 30 == 0 { return "\(m / 60),5 t" }
+    return MinutesFormat.unsigned(m)
 }
 
 /// «07:02» i norsk tid.

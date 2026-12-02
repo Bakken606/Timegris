@@ -15,6 +15,8 @@ struct SettingsView: View {
     @AppStorage(SettingsKey.outEnd) private var outEnd = SettingsDefault.outEnd
     @AppStorage(SettingsKey.reminderEnabled) private var reminderEnabled = false
     @AppStorage(SettingsKey.reminderMinute) private var reminderMinute = SettingsDefault.reminderMinute
+    @AppStorage(SettingsKey.noteAlertEnabled) private var noteAlertEnabled = SettingsDefault.noteAlertEnabled
+    @AppStorage(SettingsKey.noteAlertMinutes) private var noteAlertMinutes = SettingsDefault.noteAlertMinutes
 
     @ObservedObject private var geo = GeofenceManager.shared
     @State private var locating = false
@@ -23,6 +25,16 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    NavigationLink {
+                        RulesView()
+                    } label: {
+                        Label("Regler for timeføring", systemImage: "slider.horizontal.3")
+                    }
+                } footer: {
+                    Text("Normal arbeidsdag, når det blir pluss, lunsj og frokost.")
+                }
+
                 Section {
                     if hasWorkplace {
                         workplaceMap
@@ -68,7 +80,20 @@ struct SettingsView: View {
                 }
 
                 Section("Trekk") {
-                    Toggle("Trekk frokost som standard (15 min)", isOn: $breakfastDefault)
+                    Toggle("Trekk frokost som standard", isOn: $breakfastDefault)
+                }
+
+                Section {
+                    Toggle("Spør om notat ved mye pluss", isOn: $noteAlertEnabled)
+                    if noteAlertEnabled {
+                        Stepper(value: $noteAlertMinutes, in: 30...480, step: 15) {
+                            LabeledContent("Når dagen gir over", value: Fmt.duration(noteAlertMinutes))
+                        }
+                    }
+                } header: {
+                    Text("Notat")
+                } footer: {
+                    Text("Etter utstempling får du et varsel. Trykk og hold på det for å skrive notatet direkte.")
                 }
 
                 Section {

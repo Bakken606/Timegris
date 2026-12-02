@@ -6,6 +6,7 @@ struct HistoryView: View {
     @Query(sort: \Period.start) private var periods: [Period]
     @Query private var settings: [DaySetting]
     @Query private var bank: [BankRecord]
+    @Query private var ruleRecords: [RuleRecord]
     @AppStorage(SettingsKey.breakfastDefault) private var breakfastDefault = false
     @State private var adding = false
 
@@ -16,7 +17,7 @@ struct HistoryView: View {
             TimelineView(.periodic(from: .now, by: 60)) { context in
                 let now = context.date
                 let ledger = Ledger(periods: periods, settings: settings, bank: bank,
-                                    defaultBreakfast: breakfastDefault)
+                                    rules: ruleRecords, defaultBreakfast: breakfastDefault)
                 let weeks = Dictionary(grouping: ledger.stampedDays) { weekStart($0) }
 
                 List {
@@ -33,7 +34,14 @@ struct HistoryView: View {
                                 NavigationLink(value: day) {
                                     HStack {
                                         VStack(alignment: .leading) {
-                                            Text(Fmt.shortDay(day))
+                                            HStack(spacing: 4) {
+                                                Text(Fmt.shortDay(day))
+                                                if ledger.note(for: day) != nil {
+                                                    Image(systemName: "note.text")
+                                                        .font(.caption)
+                                                        .foregroundStyle(.secondary)
+                                                }
+                                            }
                                             Text(Fmt.duration(r.workedMinutes))
                                                 .font(.caption)
                                                 .foregroundStyle(.secondary)

@@ -170,11 +170,12 @@ struct StatusWidgetView: View {
                         .widgetAccentable()
                     Text(MinutesFormat.unsigned(entry.snapshot.workedToday(at: entry.date)))
                         .font(.system(.title3, design: .rounded).weight(.semibold))
-                    if let r = entry.snapshot.reaching(450, at: entry.date), r > entry.date {
-                        Text("7,5 t kl. \(osloClock(r))")
+                    let norm = entry.snapshot.lowerNorm
+                    if let r = entry.snapshot.reaching(norm, at: entry.date), r > entry.date {
+                        Text("\(shortHours(norm)) kl. \(osloClock(r))")
                             .font(.caption)
                     } else {
-                        Text("7,5 t nådd")
+                        Text("\(shortHours(norm)) nådd")
                             .font(.caption)
                     }
                 } else {

@@ -10,11 +10,14 @@ struct DaySections: View {
     let periods: [Period]
 
     @State private var editing: EditTarget?
+    @State private var editingNote = false
 
     var body: some View {
         let result = ledger.result(for: day, now: now)
         let options = ledger.options(for: day)
         let lunchOverride = ledger.settingsByDay[day]?.lunchMinutes
+        let rules = ledger.rules(for: day)
+        let note = ledger.note(for: day)
 
         Section("Perioder") {
             ForEach(periods.sorted { $0.start < $1.start }) { p in
@@ -37,16 +40,28 @@ struct DaySections: View {
                 get: { lunchOverride },
                 set: { TimeStore.shared.setLunch($0, for: day) }
             )) {
-                Text("Standard (\(result.presenceMinutes > Rules.standard.lunchThresholdMinutes ? "30 min" : "0, under 5 t"))")
+                Text("Standard (\(result.presenceMinutes > rules.lunchThresholdMinutes ? Fmt.duration(rules.defaultLunchMinutes) : "0, under \(Fmt.hoursShort(rules.lunchThresholdMinutes))"))")
                     .tag(Int?.none)
                 ForEach(Array(stride(from: 0, through: 60, by: 5)), id: \.self) { m in
                     Text(Fmt.duration(m)).tag(Int?.some(m))
                 }
             }
-            Toggle("Frokost (15 min)", isOn: Binding(
+            Toggle("Frokost (\(Fmt.duration(rules.breakfastMinutes)))", isOn: Binding(
                 get: { options.breakfast },
                 set: { TimeStore.shared.setBreakfast($0, for: day) }
             ))
+        }
+
+        Section("Notat") {
+            Button {
+                editingNote = true
+            } label: {
+                if let note {
+                    Text(note).foregroundStyle(.primary)
+                } else {
+                    Label("Legg til notat", systemImage: "square.and.pencil")
+                }
+            }
         }
 
         Section("Resultat") {
@@ -59,6 +74,9 @@ struct DaySections: View {
             LabeledContent(result.isWeekend ? "Bidrag (helg)" : "Bidrag") {
                 BalanceText(minutes: result.balanceMinutes)
             }
+        }
+        .sheet(isPresented: $editingNote) {
+            NoteEditor(day: day, initial: note ?? "")
         }
         .sheet(item: $editing) { target in
             switch target {
@@ -161,12 +179,13 @@ struct DayDetailView: View {
     @Query(sort: \Period.start) private var periods: [Period]
     @Query private var settings: [DaySetting]
     @Query private var bank: [BankRecord]
+    @Query private var ruleRecords: [RuleRecord]
     @AppStorage(SettingsKey.breakfastDefault) private var breakfastDefault = false
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 30)) { context in
             let ledger = Ledger(periods: periods, settings: settings, bank: bank,
-                                defaultBreakfast: breakfastDefault)
+                                rules: ruleRecords, defaultBreakfast: breakfastDefault)
             List {
                 DaySections(day: day, now: context.date, ledger: ledger,
                             periods: periods.filter { $0.day == day })
@@ -174,5 +193,37 @@ struct DayDetailView: View {
         }
         .navigationTitle(Fmt.day(day))
         .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+struct NoteEditor: View {
+    let day: Date
+    @Environment(\.dismiss) private var dismiss
+    @State private var text: String
+
+    init(day: Date, initial: String) {
+        self.day = day
+        _text = State(initialValue: initial)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                TextField("F.eks. «Ble igjen pga. leveranse»", text: $text, axis: .vertical)
+                    .lineLimit(3...8)
+            }
+            .navigationTitle(Fmt.day(day))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Avbryt") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Lagre") {
+                        TimeStore.shared.setNote(text, for: day)
+                        dismiss()
+                    }
+                }
+            }
+        }
+        .presentationDetents([.medium])
     }
 }

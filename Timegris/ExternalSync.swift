@@ -18,7 +18,8 @@ enum ExternalSync {
                                       periods: ledger.periods(for: day),
                                       options: ledger.options(for: day),
                                       balanceExcludingDay: ledger.balance(now: now) - dayContribution,
-                                      writtenAt: now)
+                                      writtenAt: now,
+                                      rules: ledger.rules(for: day))
         snapshot.save()
         WidgetCenter.shared.reloadAllTimelines()
         ControlCenter.shared.reloadAllControls()
@@ -37,9 +38,11 @@ enum ExternalSync {
 
         let state = StampActivityAttributes.ContentState(
             since: since,
-            reach75: snapshot.reaching(450, at: now),
-            reach8: snapshot.reaching(480, at: now),
-            balanceExcludingDay: snapshot.balanceExcludingDay)
+            reach75: snapshot.reaching(snapshot.lowerNorm, at: now),
+            reach8: snapshot.upperNorm > snapshot.lowerNorm ? snapshot.reaching(snapshot.upperNorm, at: now) : nil,
+            balanceExcludingDay: snapshot.balanceExcludingDay,
+            lowerNorm: snapshot.lowerNorm,
+            upperNorm: snapshot.upperNorm)
         let content = ActivityContent(state: state, staleDate: nil)
 
         if activities.isEmpty {

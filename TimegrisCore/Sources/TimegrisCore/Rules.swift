@@ -1,7 +1,7 @@
 import Foundation
 
 /// Reglene for beregning av timebank. Alle verdier i minutter.
-public struct Rules: Sendable, Equatable {
+public struct Rules: Sendable, Equatable, Codable, Hashable {
     /// Under dette (arbeidstid) gir minus.
     public var lowerNormMinutes: Int
     /// Over dette (arbeidstid) gir pluss.

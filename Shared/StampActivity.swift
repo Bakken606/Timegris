@@ -8,5 +8,7 @@ struct StampActivityAttributes: ActivityAttributes {
         var reach75: Date?
         var reach8: Date?
         var balanceExcludingDay: Int
+        var lowerNorm: Int = 450
+        var upperNorm: Int = 480
     }
 }

@@ -7,7 +7,7 @@ import UniformTypeIdentifiers
 /// Full sikkerhetskopi av alle data og innstillinger som JSON.
 struct Backup: Codable {
     struct P: Codable { var id: UUID; var start: Date; var end: Date?; var source: String }
-    struct D: Codable { var day: Date; var lunchMinutes: Int?; var breakfast: Bool? }
+    struct D: Codable { var day: Date; var lunchMinutes: Int?; var breakfast: Bool?; var note: String? }
     struct B: Codable { var id: UUID; var date: Date; var minutes: Int; var kind: String; var note: String; var createdAt: Date }
     struct L: Codable { var timestamp: Date; var title: String; var detail: String }
 
@@ -19,6 +19,7 @@ struct Backup: Codable {
     var bank: [B]
     var log: [L]
     var settings: [String: Double]
+    var rules: [RuleVersion]?
 
     /// Innstillinger som tas med (alle lagres som tall for enkelhets skyld).
     static let settingKeys: [(key: String, isBool: Bool)] = [
@@ -26,6 +27,7 @@ struct Backup: Codable {
         (SettingsKey.workLat, false), (SettingsKey.workLon, false), (SettingsKey.workRadius, false),
         (SettingsKey.inStart, false), (SettingsKey.inEnd, false), (SettingsKey.outStart, false),
         (SettingsKey.outEnd, false), (SettingsKey.reminderEnabled, true), (SettingsKey.reminderMinute, false),
+        (SettingsKey.noteAlertEnabled, true), (SettingsKey.noteAlertMinutes, false),
     ]
 
     static var encoder: JSONEncoder {
@@ -62,10 +64,11 @@ extension TimeStore {
         let backup = Backup(
             exportedAt: Date(),
             periods: periods.map { .init(id: $0.id, start: $0.start, end: $0.end, source: $0.sourceRaw) },
-            daySettings: settings.map { .init(day: $0.day, lunchMinutes: $0.lunchMinutes, breakfast: $0.breakfast) },
+            daySettings: settings.map { .init(day: $0.day, lunchMinutes: $0.lunchMinutes, breakfast: $0.breakfast, note: $0.note) },
             bank: bank.map { .init(id: $0.id, date: $0.date, minutes: $0.minutes, kind: $0.kindRaw, note: $0.note, createdAt: $0.createdAt) },
             log: logs.map { .init(timestamp: $0.timestamp, title: $0.title, detail: $0.detail) },
-            settings: prefs)
+            settings: prefs,
+            rules: ruleRecords().map(\.version))
         return try Backup.encoder.encode(backup)
     }
 
@@ -78,6 +81,10 @@ extension TimeStore {
         try context.delete(model: DaySetting.self)
         try context.delete(model: BankRecord.self)
         try context.delete(model: LogRecord.self)
+        try context.delete(model: RuleRecord.self)
+        for v in backup.rules ?? [] {
+            context.insert(RuleRecord(validFrom: v.validFrom, rules: v.rules))
+        }
 
         for p in backup.periods {
             let period = Period(start: p.start, end: p.end, source: StampSource(rawValue: p.source) ?? .manual)
@@ -88,6 +95,7 @@ extension TimeStore {
             let setting = DaySetting(day: s.day)
             setting.lunchMinutes = s.lunchMinutes
             setting.breakfast = s.breakfast
+            setting.note = s.note
             context.insert(setting)
         }
         for b in backup.bank {
@@ -128,7 +136,7 @@ extension TimeStore {
         dateF.dateFormat = "yyyy-MM-dd"
         dateF.timeZone = Calendar.oslo.timeZone
 
-        var rows = ["Dato;Ukedag;Perioder;Tilstede (t);Lunsj (t);Frokost (t);Arbeidstid (t);Bidrag (t)"]
+        var rows = ["Dato;Ukedag;Perioder;Tilstede (t);Lunsj (t);Frokost (t);Arbeidstid (t);Bidrag (t);Notat"]
         for day in ledger.stampedDays.sorted() {
             let r = ledger.result(for: day, now: now)
             let periods = ledger.periods(for: day)
@@ -136,7 +144,9 @@ extension TimeStore {
                 .joined(separator: " ")
             let weekday = Fmt.shortDay(day).components(separatedBy: " ").first ?? ""
             rows.append([dateF.string(from: day), weekday, periods, hours(r.presenceMinutes), hours(r.lunchMinutes),
-                         hours(r.breakfastMinutes), hours(r.workedMinutes), hours(r.balanceMinutes)].joined(separator: ";"))
+                         hours(r.breakfastMinutes), hours(r.workedMinutes), hours(r.balanceMinutes),
+                         (ledger.note(for: day) ?? "").replacingOccurrences(of: ";", with: ",")
+                            .replacingOccurrences(of: "\n", with: " ")].joined(separator: ";"))
         }
         let records = (try? context.fetch(FetchDescriptor<BankRecord>(sortBy: [SortDescriptor(\.date)]))) ?? []
         if !records.isEmpty {

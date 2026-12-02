@@ -36,7 +36,12 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
                                 didReceive response: UNNotificationResponse,
                                 withCompletionHandler completionHandler: @escaping () -> Void) {
         let info = response.notification.request.content.userInfo
-        if response.actionIdentifier == Notifier.undoAction,
+        if response.actionIdentifier == Notifier.noteAction,
+           let text = (response as? UNTextInputNotificationResponse)?.userText,
+           let ts = info["day"] as? Double {
+            let day = Date(timeIntervalSince1970: ts)
+            Task { @MainActor in TimeStore.shared.setNote(text, for: day) }
+        } else if response.actionIdentifier == Notifier.undoAction,
            let idString = info["periodID"] as? String, let id = UUID(uuidString: idString),
            let kind = info["kind"] as? String {
             Task { @MainActor in TimeStore.shared.undo(periodID: id, kind: kind) }

@@ -6,6 +6,7 @@ struct TodayView: View {
     @Query(sort: \Period.start) private var periods: [Period]
     @Query private var settings: [DaySetting]
     @Query private var bank: [BankRecord]
+    @Query private var ruleRecords: [RuleRecord]
     @AppStorage(SettingsKey.breakfastDefault) private var breakfastDefault = false
     @State private var tapCount = 0
 
@@ -15,9 +16,10 @@ struct TodayView: View {
                 let now = context.date
                 let day = Calendar.oslo.startOfDay(for: now)
                 let ledger = Ledger(periods: periods, settings: settings, bank: bank,
-                                    defaultBreakfast: breakfastDefault)
+                                    rules: ruleRecords, defaultBreakfast: breakfastDefault)
                 let result = ledger.result(for: day, now: now)
                 let open = periods.last { $0.end == nil }
+                let rules = ledger.rules(for: day)
 
                 List {
                     Section {
@@ -61,8 +63,12 @@ struct TodayView: View {
 
                     if open != nil {
                         Section("Prognose") {
-                            ReachRow(label: "7,5 t nås", date: ledger.reaching(450, day: day, now: now), now: now)
-                            ReachRow(label: "8 t nås", date: ledger.reaching(480, day: day, now: now), now: now)
+                            ReachRow(label: "\(Fmt.hoursShort(rules.lowerNormMinutes)) nås",
+                                     date: ledger.reaching(rules.lowerNormMinutes, day: day, now: now), now: now)
+                            if rules.upperNormMinutes > rules.lowerNormMinutes {
+                                ReachRow(label: "\(Fmt.hoursShort(rules.upperNormMinutes)) nås",
+                                         date: ledger.reaching(rules.upperNormMinutes, day: day, now: now), now: now)
+                            }
                         }
                     }
 

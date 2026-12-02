@@ -10,10 +10,9 @@ final class TimeStore {
 
     let container: ModelContainer
     var context: ModelContext { container.mainContext }
-    private let rules = Rules.standard
 
     private init() {
-        let schema = Schema([Period.self, DaySetting.self, BankRecord.self, LogRecord.self, GeofenceEvent.self])
+        let schema = Schema([Period.self, DaySetting.self, BankRecord.self, LogRecord.self, GeofenceEvent.self, RuleRecord.self])
         // .automatic: bruker iCloud når appen får iCloud-tillatelse, ellers kun lokalt.
         let config = Demo.isActive
             ? ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
@@ -56,7 +55,31 @@ final class TimeStore {
         Ledger(periods: (try? context.fetch(FetchDescriptor<Period>())) ?? [],
                settings: (try? context.fetch(FetchDescriptor<DaySetting>())) ?? [],
                bank: (try? context.fetch(FetchDescriptor<BankRecord>())) ?? [],
+               rules: ruleRecords(),
                defaultBreakfast: AppSettings.current.breakfastDefault)
+    }
+
+    func ruleRecords() -> [RuleRecord] {
+        (try? context.fetch(FetchDescriptor<RuleRecord>())) ?? []
+    }
+
+    /// Reglene som gjelder i dag.
+    var rules: Rules {
+        RuleHistory(ruleRecords().map(\.version)).rules(for: Date())
+    }
+
+    /// Lagrer nye regler fra og med i dag. Tidligere dager beholder sine regler.
+    func saveRules(_ new: Rules) {
+        let old = rules
+        guard new != old else { return }
+        let today = Calendar.oslo.startOfDay(for: Date())
+        if let existing = ruleRecords().first(where: { $0.validFrom == today }) {
+            existing.rules = new
+        } else {
+            context.insert(RuleRecord(validFrom: today, rules: new))
+        }
+        log("Endret regler", "Gjelder fra \(Fmt.shortDay(today)). " + new.differences(from: old).joined(separator: ", "))
+        save()
     }
 
     var isStampedIn: Bool { openPeriod() != nil }
@@ -105,12 +128,23 @@ final class TimeStore {
         log("Stemplet ut", "Kl. \(Fmt.time(p.end!)), \(source.label)")
         save()
         Notifier.cancelReminder()
+        askForNoteIfOvertime(day: p.day, delayMinutes: source == .geofence ? rules.mergeGapMinutes : 0)
         return p
+    }
+
+    /// Ber om et notat hvis dagen gir mer pluss enn grensen i innstillingene.
+    private func askForNoteIfOvertime(day: Date, delayMinutes: Int) {
+        let s = AppSettings.current
+        guard s.noteAlertEnabled, daySetting(for: day)?.note?.isEmpty ?? true else { return }
+        let plus = ledger().result(for: day, now: Date()).balanceMinutes
+        guard plus > s.noteAlertMinutes else { return }
+        Notifier.askForNote(day: day, plus: plus, delayMinutes: delayMinutes)
     }
 
     /// Angrer en automatisk stempling fra et varsel.
     func undo(periodID: UUID, kind: String) {
         guard let p = period(id: periodID) else { return }
+        Notifier.cancelNoteRequest()
         if kind == "in" {
             log("Angret innstempling", "Perioden fra kl. \(Fmt.time(p.start)) ble fjernet")
             context.delete(p)
@@ -180,6 +214,15 @@ final class TimeStore {
         let s = daySetting(for: day) ?? insertSetting(day)
         s.breakfast = on
         log(on ? "Frokost trukket" : "Frokost fjernet", Fmt.day(day))
+        save()
+    }
+
+    func setNote(_ text: String, for day: Date) {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let s = daySetting(for: day) ?? insertSetting(day)
+        guard (s.note ?? "") != trimmed else { return }
+        s.note = trimmed.isEmpty ? nil : trimmed
+        log(trimmed.isEmpty ? "Fjernet notat" : "Notat", "\(Fmt.day(day))\(trimmed.isEmpty ? "" : ": \(trimmed)")")
         save()
     }
 

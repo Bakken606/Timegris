@@ -10,6 +10,7 @@ struct BankView: View {
     @Query(sort: \Period.start) private var periods: [Period]
     @Query private var settings: [DaySetting]
     @Query(sort: \BankRecord.date, order: .reverse) private var bank: [BankRecord]
+    @Query private var ruleRecords: [RuleRecord]
     @AppStorage(SettingsKey.breakfastDefault) private var breakfastDefault = false
     @State private var sheet: BankEntry.Kind?
 
@@ -17,7 +18,7 @@ struct BankView: View {
         NavigationStack {
             TimelineView(.periodic(from: .now, by: 60)) { context in
                 let ledger = Ledger(periods: periods, settings: settings, bank: bank,
-                                    defaultBreakfast: breakfastDefault)
+                                    rules: ruleRecords, defaultBreakfast: breakfastDefault)
                 let balance = ledger.balance(now: context.date)
 
                 List {
@@ -30,7 +31,8 @@ struct BankView: View {
                                 .font(.system(size: 48, weight: .bold, design: .rounded))
                                 .monospacedDigit()
                                 .foregroundStyle(balance >= 0 ? Color.primary : Color.red)
-                            Text("≈ \((Double(balance) / 450).formatted(.number.precision(.fractionLength(1)).locale(Locale(identifier: "nb_NO")))) dager à 7,5 t")
+                            let norm = max(1, ledger.currentRules.lowerNormMinutes)
+                            Text("≈ \((Double(balance) / Double(norm)).formatted(.number.precision(.fractionLength(1)).locale(Locale(identifier: "nb_NO")))) dager à \(Fmt.hoursShort(norm))")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
@@ -87,8 +89,9 @@ struct BankEntrySheet: View {
 
     init(kind: BankEntry.Kind) {
         self.kind = kind
-        _hours = State(initialValue: kind == .timeOff ? 7 : 0)
-        _minutes = State(initialValue: kind == .timeOff ? 30 : 0)
+        let norm = TimeStore.shared.rules.lowerNormMinutes
+        _hours = State(initialValue: kind == .timeOff ? norm / 60 : 0)
+        _minutes = State(initialValue: kind == .timeOff ? (norm % 60) / 5 * 5 : 0)
     }
 
     private var total: Int { hours * 60 + minutes }

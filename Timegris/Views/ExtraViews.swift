@@ -10,8 +10,9 @@ struct ForgotStampOutSheet: View {
 
     init(period: Period) {
         self.period = period
-        // Forslag: 8 t 30 min etter innstempling (= 8 t arbeid med lunsj), men senest 23:59 samme dag.
-        let suggestion = period.start.addingTimeInterval(8.5 * 3600)
+        // Forslag: tid som gir akkurat «pluss etter»-grensen (bidrag 0), men senest 23:59 samme dag.
+        let r = TimeStore.shared.rules
+        let suggestion = period.start.addingTimeInterval(Double(r.upperNormMinutes + r.defaultLunchMinutes) * 60)
         let endOfDay = Calendar.oslo.date(bySettingHour: 23, minute: 59, second: 0, of: period.start) ?? suggestion
         _end = State(initialValue: min(suggestion, endOfDay))
     }
@@ -25,7 +26,7 @@ struct ForgotStampOutSheet: View {
                 Section {
                     DatePicker("Gikk hjem", selection: $end, in: period.start...)
                 } footer: {
-                    Text("Forslaget gir 8 t arbeidstid (bidrag 0). Endringen logges.")
+                    Text("Forslaget gir \(Fmt.hoursShort(TimeStore.shared.rules.upperNormMinutes)) arbeidstid (bidrag 0). Endringen logges.")
                 }
             }
             .navigationTitle("Glemt å stemple ut?")

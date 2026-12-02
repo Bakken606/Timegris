@@ -8,6 +8,9 @@ enum Notifier {
     static let undoAction = "UNDO"
     static let autoOutID = "auto-out"
     static let reminderID = "reminder"
+    static let noteCategory = "NOTE"
+    static let noteAction = "WRITE_NOTE"
+    static let noteRequestID = "note-request"
 
     private static var center: UNUserNotificationCenter { .current() }
 
@@ -18,7 +21,11 @@ enum Notifier {
     static func registerCategories() {
         let undo = UNNotificationAction(identifier: undoAction, title: "Angre", options: [.destructive])
         let cat = UNNotificationCategory(identifier: category, actions: [undo], intentIdentifiers: [])
-        center.setNotificationCategories([cat])
+        let write = UNTextInputNotificationAction(identifier: noteAction, title: "Skriv notat",
+                                                  options: [], textInputButtonTitle: "Lagre",
+                                                  textInputPlaceholder: "Hvorfor ble det lang dag?")
+        let noteCat = UNNotificationCategory(identifier: noteCategory, actions: [write], intentIdentifiers: [])
+        center.setNotificationCategories([cat, noteCat])
     }
 
     static func notifyAutoIn(_ period: Period) {
@@ -45,7 +52,24 @@ enum Notifier {
     }
 
     static func cancelPendingOut() {
-        center.removePendingNotificationRequests(withIdentifiers: [autoOutID])
+        center.removePendingNotificationRequests(withIdentifiers: [autoOutID, noteRequestID])
+    }
+
+    /// Spør om notat etter en lang dag. Trykk og hold for å skrive rett i varselet.
+    static func askForNote(day: Date, plus: Int, delayMinutes: Int) {
+        let content = UNMutableNotificationContent()
+        content.title = "Lang dag: \(Fmt.signed(plus))"
+        content.body = "Vil du legge til et notat for \(Fmt.day(day).lowercased())? Trykk og hold for å skrive."
+        content.sound = .default
+        content.categoryIdentifier = noteCategory
+        content.userInfo = ["day": day.timeIntervalSince1970]
+        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: TimeInterval(max(1, delayMinutes * 60)), repeats: false)
+        center.add(UNNotificationRequest(identifier: noteRequestID, content: content, trigger: trigger))
+    }
+
+    static func cancelNoteRequest() {
+        center.removePendingNotificationRequests(withIdentifiers: [noteRequestID])
+        center.removeDeliveredNotifications(withIdentifiers: [noteRequestID])
     }
 
     private static func send(id: String, title: String, body: String, periodID: UUID, kind: String, delay: TimeInterval?) {

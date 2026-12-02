@@ -3,14 +3,15 @@ import TimegrisCore
 
 /// Beregninger over alle data. Bygges fra @Query-resultater i visningene.
 struct Ledger {
-    let calc = DayCalculator()
-    let periodsByDay: [Date: [WorkPeriod]]
+    let history: RuleHistory
+    let rawPeriodsByDay: [Date: [WorkPeriod]]
     let settingsByDay: [Date: DaySetting]
     let entries: [BankEntry]
     let defaultBreakfast: Bool
 
-    init(periods: [Period], settings: [DaySetting], bank: [BankRecord], defaultBreakfast: Bool) {
-        periodsByDay = Dictionary(grouping: periods, by: \.day).mapValues { $0.map(\.workPeriod) }
+    init(periods: [Period], settings: [DaySetting], bank: [BankRecord], rules: [RuleRecord], defaultBreakfast: Bool) {
+        history = RuleHistory(rules.map(\.version))
+        rawPeriodsByDay = Dictionary(grouping: periods, by: \.day).mapValues { $0.map(\.workPeriod) }
         var s: [Date: DaySetting] = [:]
         for setting in settings { s[setting.day] = setting }
         settingsByDay = s
@@ -18,30 +19,44 @@ struct Ledger {
         self.defaultBreakfast = defaultBreakfast
     }
 
+    func rules(for day: Date) -> Rules { history.rules(for: day) }
+
+    var currentRules: Rules { history.rules(for: Date()) }
+
     func options(for day: Date) -> DayOptions {
         let setting = settingsByDay[day]
         return DayOptions(lunchMinutes: setting?.lunchMinutes,
                           breakfast: setting?.breakfast ?? defaultBreakfast)
     }
 
+    func note(for day: Date) -> String? {
+        guard let n = settingsByDay[day]?.note, !n.isEmpty else { return nil }
+        return n
+    }
+
     func periods(for day: Date) -> [WorkPeriod] {
-        calc.merged(periodsByDay[day] ?? [])
+        history.calculator(for: day).merged(rawPeriodsByDay[day] ?? [])
     }
 
     func result(for day: Date, now: Date) -> DayResult {
-        calc.calculate(periods: periods(for: day), options: options(for: day), day: day, now: now)
+        history.calculator(for: day)
+            .calculate(periods: periods(for: day), options: options(for: day), day: day, now: now)
     }
 
     func balance(now: Date) -> Int {
-        let days = periodsByDay.keys.reduce(0) { $0 + result(for: $1, now: now).balanceMinutes }
+        let days = rawPeriodsByDay.keys.reduce(0) { $0 + result(for: $1, now: now).balanceMinutes }
         return days + entries.reduce(0) { $0 + $1.minutes }
     }
 
-    /// Når arbeidstiden i dag når målet, hvis innstemplet.
+    /// Når arbeidstiden når målet, hvis innstemplet.
     func reaching(_ target: Int, day: Date, now: Date) -> Date? {
-        calc.timeWhenReaching(targetWorkedMinutes: target, periods: periods(for: day),
+        history.calculator(for: day)
+            .timeWhenReaching(targetWorkedMinutes: target, periods: periods(for: day),
                               options: options(for: day), now: now)
     }
 
-    var stampedDays: [Date] { periodsByDay.keys.sorted(by: >) }
+    var stampedDays: [Date] {
+        Set(rawPeriodsByDay.keys).union(settingsByDay.compactMap { $0.value.note?.isEmpty == false ? $0.key : nil })
+            .sorted(by: >)
+    }
 }

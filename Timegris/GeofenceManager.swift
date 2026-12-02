@@ -12,7 +12,6 @@ final class GeofenceManager: NSObject, ObservableObject, CLLocationManagerDelega
     private var session: CLServiceSession?
     private var eventTask: Task<Void, Never>?
     private let conditionID = "work"
-    private let mergeGapMinutes = Rules.standard.mergeGapMinutes
 
     @Published private(set) var authorization: CLAuthorizationStatus = .notDetermined
 
@@ -97,7 +96,7 @@ final class GeofenceManager: NSObject, ObservableObject, CLLocationManagerDelega
                 record(kind, "Stemplet inn", stamped: true)
             case .reopened(let p):
                 Notifier.cancelPendingOut()
-                record(kind, "Tilbake innen 10 min, perioden fra \(Fmt.time(p.start)) fortsetter", stamped: true)
+                record(kind, "Tilbake innen \(store.rules.mergeGapMinutes) min, perioden fra \(Fmt.time(p.start)) fortsetter", stamped: true)
             case .alreadyIn:
                 record(kind, "Ignorert: allerede innstemplet")
             }
@@ -108,7 +107,7 @@ final class GeofenceManager: NSObject, ObservableObject, CLLocationManagerDelega
                 return record(kind, "Ignorert: utenfor vinduet \(Fmt.clock(minute: s.outWindow.startMinute))–\(Fmt.clock(minute: s.outWindow.endMinute))")
             }
             if let p = store.stampOut(source: .geofence, at: now) {
-                Notifier.notifyAutoOut(p, delayMinutes: mergeGapMinutes)
+                Notifier.notifyAutoOut(p, delayMinutes: store.rules.mergeGapMinutes)
                 record(kind, "Stemplet ut", stamped: true)
             } else {
                 record(kind, "Ignorert: ikke innstemplet")
