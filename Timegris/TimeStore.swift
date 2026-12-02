@@ -1,0 +1,195 @@
+import Foundation
+import SwiftData
+import TimegrisCore
+
+/// All endring av data går gjennom her, slik at alt logges likt
+/// uansett om det kommer fra skjermen, geofence eller Snarveier.
+@MainActor
+final class TimeStore {
+    static let shared = TimeStore()
+
+    let container: ModelContainer
+    var context: ModelContext { container.mainContext }
+    private let rules = Rules.standard
+
+    private init() {
+        let schema = Schema([Period.self, DaySetting.self, BankRecord.self, LogRecord.self])
+        // .automatic: bruker iCloud når appen får iCloud-tillatelse, ellers kun lokalt.
+        let config = ModelConfiguration(schema: schema, cloudKitDatabase: .automatic)
+        do {
+            container = try ModelContainer(for: schema, configurations: config)
+        } catch {
+            fatalError("Kunne ikke åpne databasen: \(error)")
+        }
+    }
+
+    // MARK: - Oppslag
+
+    func openPeriod() -> Period? {
+        let d = FetchDescriptor<Period>(predicate: #Predicate { $0.end == nil },
+                                        sortBy: [SortDescriptor(\.start, order: .reverse)])
+        return (try? context.fetch(d))?.first
+    }
+
+    func lastClosedPeriod() -> Period? {
+        var d = FetchDescriptor<Period>(predicate: #Predicate { $0.end != nil },
+                                        sortBy: [SortDescriptor(\.start, order: .reverse)])
+        d.fetchLimit = 1
+        return (try? context.fetch(d))?.first
+    }
+
+    func period(id: UUID) -> Period? {
+        let d = FetchDescriptor<Period>(predicate: #Predicate { $0.id == id })
+        return (try? context.fetch(d))?.first
+    }
+
+    func daySetting(for day: Date) -> DaySetting? {
+        let start = Calendar.oslo.startOfDay(for: day)
+        let d = FetchDescriptor<DaySetting>(predicate: #Predicate { $0.day == start })
+        return (try? context.fetch(d))?.first
+    }
+
+    func ledger() -> Ledger {
+        Ledger(periods: (try? context.fetch(FetchDescriptor<Period>())) ?? [],
+               settings: (try? context.fetch(FetchDescriptor<DaySetting>())) ?? [],
+               bank: (try? context.fetch(FetchDescriptor<BankRecord>())) ?? [],
+               defaultBreakfast: AppSettings.current.breakfastDefault)
+    }
+
+    var isStampedIn: Bool { openPeriod() != nil }
+
+    /// Om siste periode ble avsluttet så nylig at en ny innstempling bør gjenåpne den.
+    func canReopen(at date: Date) -> Bool {
+        guard let last = lastClosedPeriod(), let end = last.end else { return false }
+        let gap = date.timeIntervalSince(end)
+        return gap >= 0 && gap < Double(rules.mergeGapMinutes * 60)
+            && Calendar.oslo.isDate(end, inSameDayAs: date)
+    }
+
+    // MARK: - Stempling
+
+    enum StampInResult {
+        case new(Period)
+        case reopened(Period)
+        case alreadyIn
+    }
+
+    @discardableResult
+    func stampIn(source: StampSource, at date: Date = Date()) -> StampInResult {
+        if openPeriod() != nil { return .alreadyIn }
+
+        if canReopen(at: date), let last = lastClosedPeriod() {
+            last.end = nil
+            log("Fortsatt innstemplet",
+                "Kom tilbake kl. \(Fmt.time(date)) innen \(rules.mergeGapMinutes) min, perioden fra \(Fmt.time(last.start)) fortsetter (\(source.label))")
+            save()
+            Notifier.scheduleReminderIfNeeded()
+            return .reopened(last)
+        }
+
+        let p = Period(start: date, source: source)
+        context.insert(p)
+        log("Stemplet inn", "Kl. \(Fmt.time(date)), \(source.label)")
+        save()
+        Notifier.scheduleReminderIfNeeded()
+        return .new(p)
+    }
+
+    @discardableResult
+    func stampOut(source: StampSource, at date: Date = Date()) -> Period? {
+        guard let p = openPeriod() else { return nil }
+        p.end = max(date, p.start)
+        log("Stemplet ut", "Kl. \(Fmt.time(p.end!)), \(source.label)")
+        save()
+        Notifier.cancelReminder()
+        return p
+    }
+
+    /// Angrer en automatisk stempling fra et varsel.
+    func undo(periodID: UUID, kind: String) {
+        guard let p = period(id: periodID) else { return }
+        if kind == "in" {
+            log("Angret innstempling", "Perioden fra kl. \(Fmt.time(p.start)) ble fjernet")
+            context.delete(p)
+            Notifier.cancelReminder()
+        } else {
+            log("Angret utstempling", "Perioden fra kl. \(Fmt.time(p.start)) pågår igjen")
+            p.end = nil
+            Notifier.scheduleReminderIfNeeded()
+        }
+        save()
+    }
+
+    // MARK: - Redigering
+
+    func addPeriod(start: Date, end: Date?) {
+        context.insert(Period(start: start, end: end, source: .manual))
+        log("La til periode", describe(start, end))
+        save()
+    }
+
+    func update(_ p: Period, start: Date, end: Date?) {
+        let old = describe(p.start, p.end)
+        p.start = start
+        p.end = end
+        log("Endret periode", "\(old) → \(describe(start, end))")
+        save()
+    }
+
+    func delete(_ p: Period) {
+        log("Slettet periode", describe(p.start, p.end))
+        context.delete(p)
+        save()
+    }
+
+    func setLunch(_ minutes: Int?, for day: Date) {
+        let s = daySetting(for: day) ?? insertSetting(day)
+        let old = s.lunchMinutes.map { Fmt.duration($0) } ?? "standard"
+        s.lunchMinutes = minutes
+        log("Endret lunsj", "\(Fmt.day(day)): \(old) → \(minutes.map { Fmt.duration($0) } ?? "standard")")
+        save()
+    }
+
+    func setBreakfast(_ on: Bool, for day: Date) {
+        let s = daySetting(for: day) ?? insertSetting(day)
+        s.breakfast = on
+        log(on ? "Frokost trukket" : "Frokost fjernet", Fmt.day(day))
+        save()
+    }
+
+    private func insertSetting(_ day: Date) -> DaySetting {
+        let s = DaySetting(day: day)
+        context.insert(s)
+        return s
+    }
+
+    // MARK: - Timebank
+
+    func addBankEntry(kind: BankEntry.Kind, minutes: Int, date: Date, note: String) {
+        let signed = kind == .timeOff ? -abs(minutes) : minutes
+        context.insert(BankRecord(date: date, minutes: signed, kind: kind, note: note))
+        let label = kind == .timeOff ? "Avspasering" : "Justering av saldo"
+        log(label, "\(Fmt.signed(signed)) \(Fmt.shortDay(date))\(note.isEmpty ? "" : ": \(note)")")
+        save()
+    }
+
+    func delete(_ r: BankRecord) {
+        log("Slettet \(r.kindLabel.lowercased())", "\(Fmt.signed(r.minutes)) \(Fmt.shortDay(r.date))\(r.note.isEmpty ? "" : ": \(r.note)")")
+        context.delete(r)
+        save()
+    }
+
+    // MARK: - Hjelpere
+
+    func log(_ title: String, _ detail: String) {
+        context.insert(LogRecord(title: title, detail: detail))
+    }
+
+    private func describe(_ start: Date, _ end: Date?) -> String {
+        "\(Fmt.shortDay(start)) \(Fmt.time(start))–\(end.map { Fmt.time($0) } ?? "pågår")"
+    }
+
+    private func save() {
+        try? context.save()
+    }
+}

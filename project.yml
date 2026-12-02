@@ -1,0 +1,42 @@
+name: Timegris
+options:
+  bundleIdPrefix: com.bakken606
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+
+packages:
+  TimegrisCore:
+    path: TimegrisCore
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+
+targets:
+  Timegris:
+    type: application
+    platform: iOS
+    sources: [Timegris]
+    dependencies:
+      - package: TimegrisCore
+    scheme: {}
+    info:
+      path: Timegris/Info.plist
+      properties:
+        CFBundleDisplayName: Timegris
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        ITSAppUsesNonExemptEncryption: false
+        NSLocationWhenInUseUsageDescription: Timegris bruker posisjonen for å lagre hvor arbeidsstedet ditt er.
+        NSLocationAlwaysAndWhenInUseUsageDescription: Timegris bruker posisjonen i bakgrunnen for å stemple deg inn og ut automatisk når du kommer til eller forlater jobben.
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.bakken606.timegris
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor

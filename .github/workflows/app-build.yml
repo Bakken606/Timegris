@@ -1,0 +1,28 @@
+name: Bygg app
+
+on:
+  push:
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode-versjon
+        run: xcodebuild -version
+      - name: Installer XcodeGen
+        run: brew install xcodegen
+      - name: Generer prosjekt
+        run: xcodegen generate
+      - name: Bygg for simulator (uten signering)
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project Timegris.xcodeproj \
+            -scheme Timegris \
+            -destination 'generic/platform=iOS Simulator' \
+            -skipPackagePluginValidation \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build.log | grep -E "error:|warning:|BUILD" || true
+          grep -q "BUILD SUCCEEDED" build.log

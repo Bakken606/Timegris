@@ -1,0 +1,84 @@
+import Foundation
+import SwiftData
+import TimegrisCore
+
+// Alle modeller er CloudKit-kompatible: standardverdier på alt, ingen unike felter, ingen relasjoner.
+
+enum StampSource: String, Codable {
+    case manual, geofence, shortcut
+
+    var label: String {
+        switch self {
+        case .manual: "manuelt"
+        case .geofence: "automatisk"
+        case .shortcut: "via Snarveier"
+        }
+    }
+}
+
+@Model
+final class Period {
+    var id: UUID = UUID()
+    var start: Date = Date()
+    var end: Date? = nil
+    var sourceRaw: String = StampSource.manual.rawValue
+
+    init(start: Date, end: Date? = nil, source: StampSource) {
+        self.id = UUID()
+        self.start = start
+        self.end = end
+        self.sourceRaw = source.rawValue
+    }
+
+    var source: StampSource { StampSource(rawValue: sourceRaw) ?? .manual }
+    var workPeriod: WorkPeriod { WorkPeriod(start: start, end: end) }
+    var day: Date { Calendar.oslo.startOfDay(for: start) }
+}
+
+/// Valg for en bestemt dag. `nil` betyr «bruk standard».
+@Model
+final class DaySetting {
+    var day: Date = Date.distantPast
+    var lunchMinutes: Int? = nil
+    var breakfast: Bool? = nil
+
+    init(day: Date) {
+        self.day = Calendar.oslo.startOfDay(for: day)
+    }
+}
+
+@Model
+final class BankRecord {
+    var id: UUID = UUID()
+    var date: Date = Date()
+    var minutes: Int = 0
+    var kindRaw: String = BankEntry.Kind.adjustment.rawValue
+    var note: String = ""
+    var createdAt: Date = Date()
+
+    init(date: Date, minutes: Int, kind: BankEntry.Kind, note: String) {
+        self.id = UUID()
+        self.date = date
+        self.minutes = minutes
+        self.kindRaw = kind.rawValue
+        self.note = note
+        self.createdAt = Date()
+    }
+
+    var kind: BankEntry.Kind { BankEntry.Kind(rawValue: kindRaw) ?? .adjustment }
+    var entry: BankEntry { BankEntry(date: date, minutes: minutes, kind: kind, note: note) }
+    var kindLabel: String { kind == .timeOff ? "Avspasering" : "Justering" }
+}
+
+@Model
+final class LogRecord {
+    var timestamp: Date = Date()
+    var title: String = ""
+    var detail: String = ""
+
+    init(title: String, detail: String) {
+        self.timestamp = Date()
+        self.title = title
+        self.detail = detail
+    }
+}
