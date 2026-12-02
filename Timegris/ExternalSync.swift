@@ -6,7 +6,8 @@ import WidgetKit
 /// Holder widgets, Kontrollsenteret og Live Activity i takt med dataene.
 @MainActor
 enum ExternalSync {
-    static func refresh(store: TimeStore = .shared) {
+    static func refresh(store: TimeStore? = nil) {
+        let store = store ?? TimeStore.shared
         let now = Date()
         let ledger = store.ledger()
         let open = store.openPeriod()
