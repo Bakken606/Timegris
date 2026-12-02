@@ -35,7 +35,9 @@ struct TodayView: View {
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
+                    }
 
+                    Section {
                         Button {
                             tapCount += 1
                             if open != nil {
@@ -47,6 +49,7 @@ struct TodayView: View {
                             Label(open != nil ? "Stemple ut" : "Stemple inn",
                                   systemImage: open != nil ? "arrow.left.to.line" : "arrow.right.to.line")
                                 .font(.title3.weight(.semibold))
+                                .foregroundStyle(.white)
                                 .frame(maxWidth: .infinity, minHeight: 44)
                         }
                         .buttonStyle(.borderedProminent)

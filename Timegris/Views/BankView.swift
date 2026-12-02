@@ -30,7 +30,7 @@ struct BankView: View {
                                 .font(.system(size: 48, weight: .bold, design: .rounded))
                                 .monospacedDigit()
                                 .foregroundStyle(balance >= 0 ? Color.primary : Color.red)
-                            Text(String(format: "≈ %.1f dager à 7,5 t", Double(balance) / 450))
+                            Text("≈ \((Double(balance) / 450).formatted(.number.precision(.fractionLength(1)).locale(Locale(identifier: "nb_NO")))) dager à 7,5 t")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }

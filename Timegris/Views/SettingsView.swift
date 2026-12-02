@@ -170,5 +170,7 @@ struct MinutePicker: View {
                 minute = (c.hour ?? 0) * 60 + (c.minute ?? 0)
             }
         ), displayedComponents: .hourAndMinute)
+        .environment(\.timeZone, Calendar.oslo.timeZone)
+        .environment(\.locale, Locale(identifier: "nb_NO"))
     }
 }

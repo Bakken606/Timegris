@@ -39,7 +39,7 @@ jobs:
               xcrun simctl terminate "$DEVICE" $APP_ID || true
               xcrun simctl launch "$DEVICE" $APP_ID -demo YES -tab $tab \
                 -hasWorkplace YES -workLat 58.4590 -workLon 6.5440 -autoEnabled YES -reminderEnabled YES
-              sleep 6
+              sleep 10
               xcrun simctl io "$DEVICE" screenshot "shots/$theme-$tab.png"
             done
           done
