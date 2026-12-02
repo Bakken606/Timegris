@@ -13,7 +13,7 @@ final class TimeStore {
     private let rules = Rules.standard
 
     private init() {
-        let schema = Schema([Period.self, DaySetting.self, BankRecord.self, LogRecord.self])
+        let schema = Schema([Period.self, DaySetting.self, BankRecord.self, LogRecord.self, GeofenceEvent.self])
         // .automatic: bruker iCloud når appen får iCloud-tillatelse, ellers kun lokalt.
         let config = Demo.isActive
             ? ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
@@ -120,6 +120,29 @@ final class TimeStore {
             p.end = nil
             Notifier.scheduleReminderIfNeeded()
         }
+        save()
+    }
+
+    /// Åpen periode som startet en tidligere dag (glemt utstempling).
+    func staleOpenPeriod(now: Date = Date()) -> Period? {
+        guard let p = openPeriod() else { return nil }
+        return p.day < Calendar.oslo.startOfDay(for: now) ? p : nil
+    }
+
+    func closeForgotten(_ p: Period, end: Date) {
+        p.end = max(end, p.start)
+        log("Glemt utstempling rettet", "\(Fmt.shortDay(p.start)): ut kl. \(Fmt.time(p.end!)) satt i etterkant")
+        save()
+        Notifier.cancelReminder()
+    }
+
+    // MARK: - Geofence-logg
+
+    func recordGeofence(_ date: Date, kind: String, outcome: String, didStamp: Bool) {
+        context.insert(GeofenceEvent(eventDate: date, kind: kind, outcome: outcome, didStamp: didStamp))
+        var d = FetchDescriptor<GeofenceEvent>(sortBy: [SortDescriptor(\.timestamp, order: .reverse)])
+        d.fetchOffset = 300
+        for old in (try? context.fetch(d)) ?? [] { context.delete(old) }
         save()
     }
 

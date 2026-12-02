@@ -83,3 +83,21 @@ final class LogRecord {
         self.detail = detail
     }
 }
+
+/// Hva iOS meldte om arbeidsstedet, og hva appen gjorde med det. Brukes til feilsøking.
+@Model
+final class GeofenceEvent {
+    var timestamp: Date = Date()
+    var eventDate: Date = Date()
+    var kind: String = ""
+    var outcome: String = ""
+    var didStamp: Bool = false
+
+    init(eventDate: Date, kind: String, outcome: String, didStamp: Bool) {
+        self.timestamp = Date()
+        self.eventDate = eventDate
+        self.kind = kind
+        self.outcome = outcome
+        self.didStamp = didStamp
+    }
+}

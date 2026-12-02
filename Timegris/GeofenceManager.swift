@@ -72,27 +72,49 @@ final class GeofenceManager: NSObject, ObservableObject, CLLocationManagerDelega
     private func handle(_ event: CLMonitor.Event) {
         guard event.identifier == conditionID else { return }
         let s = AppSettings.current
-        guard s.autoEnabled else { return }
         let store = TimeStore.shared
         let now = event.date
 
+        func record(_ kind: String, _ outcome: String, stamped: Bool = false) {
+            store.recordGeofence(now, kind: kind, outcome: outcome, didStamp: stamped)
+        }
+
         switch event.state {
         case .satisfied:
-            // Kom tilbake innen marginen → fortsett perioden og avbryt ut-varselet.
+            let kind = "Kom til jobb"
+            guard s.autoEnabled else { return record(kind, "Ignorert: automatisk stempling er av") }
+            if let stale = store.staleOpenPeriod(now: now) {
+                Notifier.notifyStale(stale)
+                return record(kind, "Ignorert: du er fortsatt innstemplet fra \(Fmt.shortDay(stale.start)). Rett ut-tiden i appen.")
+            }
             let reopen = store.canReopen(at: now)
-            guard reopen || s.inWindow.contains(now) else { return }
+            guard reopen || s.inWindow.contains(now) else {
+                return record(kind, "Ignorert: utenfor vinduet \(Fmt.clock(minute: s.inWindow.startMinute))–\(Fmt.clock(minute: s.inWindow.endMinute))")
+            }
             switch store.stampIn(source: .geofence, at: now) {
-            case .new(let p): Notifier.notifyAutoIn(p)
-            case .reopened: Notifier.cancelPendingOut()
-            case .alreadyIn: break
+            case .new(let p):
+                Notifier.notifyAutoIn(p)
+                record(kind, "Stemplet inn", stamped: true)
+            case .reopened(let p):
+                Notifier.cancelPendingOut()
+                record(kind, "Tilbake innen 10 min, perioden fra \(Fmt.time(p.start)) fortsetter", stamped: true)
+            case .alreadyIn:
+                record(kind, "Ignorert: allerede innstemplet")
             }
         case .unsatisfied:
-            guard s.outWindow.contains(now) else { return }
+            let kind = "Forlot jobb"
+            guard s.autoEnabled else { return record(kind, "Ignorert: automatisk stempling er av") }
+            guard s.outWindow.contains(now) else {
+                return record(kind, "Ignorert: utenfor vinduet \(Fmt.clock(minute: s.outWindow.startMinute))–\(Fmt.clock(minute: s.outWindow.endMinute))")
+            }
             if let p = store.stampOut(source: .geofence, at: now) {
                 Notifier.notifyAutoOut(p, delayMinutes: mergeGapMinutes)
+                record(kind, "Stemplet ut", stamped: true)
+            } else {
+                record(kind, "Ignorert: ikke innstemplet")
             }
         default:
-            break
+            record("Ukjent", "iOS vet ikke om du er innenfor (svakt signal?)")
         }
     }
 

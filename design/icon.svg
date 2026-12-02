@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F7779B"/>
+      <stop offset="1" stop-color="#D93D6E"/>
+    </linearGradient>
+    <linearGradient id="pig" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFF1F5"/>
+      <stop offset="1" stop-color="#FFD3E0"/>
+    </linearGradient>
+    <linearGradient id="coin" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFD866"/>
+      <stop offset="1" stop-color="#F5B82E"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <!-- skygge -->
+  <ellipse cx="500" cy="862" rx="300" ry="26" fill="#000" opacity="0.12"/>
+  <!-- hale -->
+  <path d="M215 560 C150 560 150 480 200 480 C245 480 240 545 190 540 C150 536 140 590 175 610"
+        fill="none" stroke="#FFD3E0" stroke-width="22" stroke-linecap="round"/>
+  <!-- bein -->
+  <rect x="320" y="720" width="95" height="135" rx="40" fill="#FFC4D5"/>
+  <rect x="580" y="720" width="95" height="135" rx="40" fill="#FFC4D5"/>
+  <!-- kropp -->
+  <ellipse cx="500" cy="580" rx="310" ry="235" fill="url(#pig)"/>
+  <!-- øre -->
+  <path d="M585 395 Q590 300 665 268 Q712 258 712 315 Q710 370 670 410 Z" fill="#FFC4D5"/><path d="M620 380 Q628 318 672 296 Q690 296 690 325 Q686 360 660 388 Z" fill="#FF9DB9" opacity="0.6"/>
+  <!-- snute -->
+  <ellipse cx="800" cy="590" rx="72" ry="88" fill="#FFB0C6"/>
+  <ellipse cx="785" cy="560" rx="11" ry="18" fill="#C9426B"/>
+  <ellipse cx="785" cy="620" rx="11" ry="18" fill="#C9426B"/>
+  <!-- øye -->
+  <circle cx="680" cy="500" r="24" fill="#3A1E2A"/>
+  <circle cx="688" cy="492" r="7" fill="#fff"/>
+  <!-- kinn -->
+  <ellipse cx="660" cy="590" rx="38" ry="24" fill="#FF9DB9" opacity="0.55"/>
+  <!-- myntspor -->
+  <rect x="410" y="362" width="150" height="26" rx="13" fill="#C9426B"/>
+  <!-- klokke-mynt -->
+  <g transform="translate(485 238)">
+    <circle r="118" fill="url(#coin)" stroke="#E09B12" stroke-width="10"/>
+    <circle r="88" fill="#FFF8E1"/>
+    <g stroke="#B07A0A" stroke-width="10" stroke-linecap="round">
+      <line x1="0" y1="-72" x2="0" y2="-58"/>
+      <line x1="72" y1="0" x2="58" y2="0"/>
+      <line x1="0" y1="72" x2="0" y2="58"/>
+      <line x1="-72" y1="0" x2="-58" y2="0"/>
+    </g>
+    <g stroke="#3A1E2A" stroke-linecap="round">
+      <line x1="0" y1="0" x2="0" y2="-52" stroke-width="14"/>
+      <line x1="0" y1="0" x2="40" y2="22" stroke-width="14"/>
+    </g>
+    <circle r="12" fill="#3A1E2A"/>
+  </g>
+</svg>

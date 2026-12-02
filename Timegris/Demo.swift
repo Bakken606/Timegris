@@ -63,6 +63,12 @@ enum Demo {
         context.insert(LogRecord(title: "Avspasering", detail: "−7 t 30 min: Langhelg"))
         context.insert(LogRecord(title: "Endret lunsj", detail: "standard → 20 min"))
         context.insert(LogRecord(title: "Stemplet inn", detail: "Kl. 07:02, automatisk"))
+        let yesterday = cal.date(byAdding: .day, value: -1, to: today)!
+        context.insert(GeofenceEvent(eventDate: at(today, 7, 2), kind: "Kom til jobb", outcome: "Stemplet inn", didStamp: true))
+        context.insert(GeofenceEvent(eventDate: at(yesterday, 21, 14), kind: "Kom til jobb", outcome: "Ignorert: utenfor vinduet 05:00–10:00", didStamp: false))
+        context.insert(GeofenceEvent(eventDate: at(yesterday, 15, 31), kind: "Forlot jobb", outcome: "Stemplet ut", didStamp: true))
+        context.insert(GeofenceEvent(eventDate: at(yesterday, 11, 38), kind: "Kom til jobb", outcome: "Tilbake innen 10 min, perioden fra 06:55 fortsetter", didStamp: true))
+        context.insert(GeofenceEvent(eventDate: at(yesterday, 11, 31), kind: "Forlot jobb", outcome: "Ignorert: utenfor vinduet 13:00–20:00", didStamp: false))
         try? context.save()
     }
 }

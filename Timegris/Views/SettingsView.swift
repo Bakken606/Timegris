@@ -80,6 +80,8 @@ struct SettingsView: View {
                     Text("Påminnelse")
                 }
 
+                DataSection()
+
                 Section("Om") {
                     LabeledContent("Versjon",
                                    value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "–")

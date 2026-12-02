@@ -36,6 +36,14 @@ enum Notifier {
              periodID: period.id, kind: "out", delay: TimeInterval(delayMinutes * 60))
     }
 
+    static func notifyStale(_ period: Period) {
+        let content = UNMutableNotificationContent()
+        content.title = "Du er fortsatt innstemplet"
+        content.body = "Perioden fra \(Fmt.shortDay(period.start)) kl. \(Fmt.time(period.start)) ble aldri avsluttet. Åpne Timegris og sett ut-tiden."
+        content.sound = .default
+        center.add(UNNotificationRequest(identifier: "stale-\(period.id.uuidString)", content: content, trigger: nil))
+    }
+
     static func cancelPendingOut() {
         center.removePendingNotificationRequests(withIdentifiers: [autoOutID])
     }

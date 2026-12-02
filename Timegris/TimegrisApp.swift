@@ -48,6 +48,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
 struct RootView: View {
     @State private var tab = UserDefaults.standard.integer(forKey: "tab")
     @Environment(\.scenePhase) private var scenePhase
+    @State private var stalePeriod: Period?
 
     var body: some View {
         TabView(selection: $tab) {
@@ -61,7 +62,11 @@ struct RootView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             // Innstillinger som frokost-standard kan ha endret seg, og Live Activity kan bare startes i forgrunnen.
-            if phase == .active { ExternalSync.refresh() }
+            if phase == .active {
+                ExternalSync.refresh()
+                stalePeriod = TimeStore.shared.staleOpenPeriod()
+            }
         }
+        .sheet(item: $stalePeriod) { ForgotStampOutSheet(period: $0) }
     }
 }
