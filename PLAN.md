@@ -11,7 +11,7 @@ tilstede   = sum av alle perioder (inn → ut) den dagen
 arbeidstid = tilstede − lunsj − frokost
 ```
 
-- **Lunsj:** 30 min som standard, kan justeres per dag i etterkant. Trekkes én gang per dag.
+- **Lunsj:** 30 min som standard, kan justeres per dag i etterkant. Trekkes én gang per dag, og kun når tilstede er over 5 t (gjelder alle dager, også helg).
 - **Frokost:** 15 min. Global innstilling «trekk alltid frokost» + bryter per dag som overstyrer.
 
 ### Timebank-bidrag (hverdag)
@@ -65,7 +65,7 @@ Alt som endrer banken eller en stempling logges med tidspunkt, gammel/ny verdi o
 | Del | Valg |
 |---|---|
 | Språk / UI | Swift + SwiftUI |
-| Minste iOS | 17 (trengs for `CLMonitor` og SwiftData) |
+| Minste iOS | 26 (testes på iPhone 17 Pro, iOS 27) |
 | Lagring | SwiftData, lokalt på telefonen |
 | Synk / backup | iCloud via CloudKit (privat database, gratis) + eksport til JSON-fil |
 | Geofence | Core Location `CLMonitor` – iOS vekker appen ved inn/ut også når den er lukket |
@@ -115,8 +115,7 @@ Krever: Apple Developer Program (99 USD/år) og en App Store Connect API-nøkkel
 | 3. Ekstra | Snarveier/Siri, widget, Live Activity, eksport/import, app-ikon. |
 | 4. App Store | Hvis ønskelig: personvernerklæring, skjermbilder, innsending. |
 
-## 6. Åpne spørsmål
+## 6. Avklart
 
-- Skal lunsj trekkes også på korte dager (f.eks. bare 3 t på jobb)? Forslag: kun hvis tilstede er over 5 t.
-- Helg: skal lunsj trekkes automatisk der også? Forslag: nei.
-- Hvilken iPhone-modell og iOS-versjon? (Bekrefter at iOS 17 som minimum går.)
+- Lunsj trekkes kun når tilstede er over 5 t, uansett ukedag.
+- Testenhet: iPhone 17 Pro, iOS 27.2.1.

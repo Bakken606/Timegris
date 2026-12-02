@@ -1,0 +1,17 @@
+name: Core-tester
+
+on:
+  push:
+    paths: ["TimegrisCore/**", ".github/workflows/core-tests.yml"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    container: swift:6.2
+    steps:
+      - uses: actions/checkout@v4
+      - name: Kjør tester
+        working-directory: TimegrisCore
+        run: swift test
