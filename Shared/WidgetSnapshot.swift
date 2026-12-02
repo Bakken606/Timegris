@@ -55,3 +55,10 @@ struct WidgetSnapshot: Codable {
                               writtenAt: Date())
     }
 }
+
+/// «07:02» i norsk tid.
+func osloClock(_ d: Date) -> String {
+    var style = Date.FormatStyle(date: .omitted, time: .shortened, locale: Locale(identifier: "nb_NO"))
+    style.timeZone = Calendar.oslo.timeZone
+    return d.formatted(style)
+}

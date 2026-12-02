@@ -53,7 +53,7 @@ private struct LockScreenView: View {
     var body: some View {
         HStack(alignment: .center) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Inne siden \(clock(state.since))")
+                Text("Inne siden \(osloClock(state.since))")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 Text(state.since, style: .timer)
@@ -72,8 +72,8 @@ private struct ReachLabels: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            if let r = state.reach75 { Text("7,5 t \(clock(r))") }
-            if let r = state.reach8 { Text("8 t \(clock(r))") }
+            if let r = state.reach75 { Text("7,5 t \(osloClock(r))") }
+            if let r = state.reach8 { Text("8 t \(osloClock(r))") }
         }
         .font(.caption)
         .foregroundStyle(.secondary)
@@ -91,8 +91,3 @@ private struct StampOutButton: View {
     }
 }
 
-private func clock(_ d: Date) -> String {
-    d.formatted(Date.FormatStyle(date: .omitted, time: .shortened)
-        .locale(Locale(identifier: "nb_NO"))
-        .timeZone(Calendar.oslo.timeZone))
-}

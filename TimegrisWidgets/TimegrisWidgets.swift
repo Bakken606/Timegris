@@ -152,26 +152,26 @@ struct StatusWidgetView: View {
         switch family {
         case .accessoryInline:
             if let since {
-                Label("Inne siden \(time(since))", systemImage: "briefcase.fill")
+                Label("Inne siden \(osloClock(since))", systemImage: "briefcase.fill")
             } else {
                 Label("Ute", systemImage: "house.fill")
             }
         case .accessoryCircular:
             VStack(spacing: 0) {
                 Image(systemName: since == nil ? "house.fill" : "briefcase.fill")
-                Text(since == nil ? "Ute" : time(since!))
+                Text(since == nil ? "Ute" : osloClock(since!))
                     .font(.caption2)
             }
         default:
             VStack(alignment: .leading, spacing: 1) {
                 if let since {
-                    Text("Inne siden \(time(since))")
+                    Text("Inne siden \(osloClock(since))")
                         .font(.caption)
                         .widgetAccentable()
                     Text(MinutesFormat.unsigned(entry.snapshot.workedToday(at: entry.date)))
                         .font(.system(.title3, design: .rounded).weight(.semibold))
                     if let r = entry.snapshot.reaching(450, at: entry.date), r > entry.date {
-                        Text("7,5 t kl. \(time(r))")
+                        Text("7,5 t kl. \(osloClock(r))")
                             .font(.caption)
                     } else {
                         Text("7,5 t nådd")
@@ -189,11 +189,6 @@ struct StatusWidgetView: View {
         }
     }
 
-    private func time(_ d: Date) -> String {
-        d.formatted(Date.FormatStyle(date: .omitted, time: .shortened)
-            .locale(Locale(identifier: "nb_NO"))
-            .timeZone(Calendar.oslo.timeZone))
-    }
 }
 
 // MARK: - Kontrollsenteret
