@@ -20,7 +20,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         UNUserNotificationCenter.current().delegate = self
         Notifier.registerCategories()
         // Start geofence tidlig, også når iOS vekker appen i bakgrunnen.
-        Task { @MainActor in await GeofenceManager.shared.start() }
+        if !Demo.isActive {
+            Task { @MainActor in await GeofenceManager.shared.start() }
+        }
         return true
     }
 
@@ -44,13 +46,17 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
 }
 
 struct RootView: View {
+    @State private var tab = UserDefaults.standard.integer(forKey: "tab")
+
     var body: some View {
-        TabView {
-            Tab("I dag", systemImage: "clock") { TodayView() }
-            Tab("Historikk", systemImage: "calendar") { HistoryView() }
-            Tab("Timebank", systemImage: "banknote") { BankView() }
-            Tab("Innstillinger", systemImage: "gearshape") { SettingsView() }
+        TabView(selection: $tab) {
+            Tab("I dag", systemImage: "clock", value: 0) { TodayView() }
+            Tab("Historikk", systemImage: "calendar", value: 1) { HistoryView() }
+            Tab("Timebank", systemImage: "banknote", value: 2) { BankView() }
+            Tab("Innstillinger", systemImage: "gearshape", value: 3) { SettingsView() }
         }
-        .task { Notifier.requestAuthorization() }
+        .task {
+            if !Demo.isActive { Notifier.requestAuthorization() }
+        }
     }
 }

@@ -15,12 +15,15 @@ final class TimeStore {
     private init() {
         let schema = Schema([Period.self, DaySetting.self, BankRecord.self, LogRecord.self])
         // .automatic: bruker iCloud når appen får iCloud-tillatelse, ellers kun lokalt.
-        let config = ModelConfiguration(schema: schema, cloudKitDatabase: .automatic)
+        let config = Demo.isActive
+            ? ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
+            : ModelConfiguration(schema: schema, cloudKitDatabase: .automatic)
         do {
             container = try ModelContainer(for: schema, configurations: config)
         } catch {
             fatalError("Kunne ikke åpne databasen: \(error)")
         }
+        if Demo.isActive { Demo.seed(container.mainContext) }
     }
 
     // MARK: - Oppslag
