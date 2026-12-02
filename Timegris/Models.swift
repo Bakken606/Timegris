@@ -5,13 +5,14 @@ import TimegrisCore
 // Alle modeller er CloudKit-kompatible: standardverdier på alt, ingen unike felter, ingen relasjoner.
 
 enum StampSource: String, Codable {
-    case manual, geofence, shortcut
+    case manual, geofence, shortcut, widget
 
     var label: String {
         switch self {
         case .manual: "manuelt"
         case .geofence: "automatisk"
         case .shortcut: "via Snarveier"
+        case .widget: "fra widget"
         }
     }
 }

@@ -194,5 +194,6 @@ final class TimeStore {
 
     private func save() {
         try? context.save()
+        ExternalSync.refresh(store: self)
     }
 }

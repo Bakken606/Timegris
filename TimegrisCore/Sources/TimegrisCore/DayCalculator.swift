@@ -1,7 +1,7 @@
 import Foundation
 
 /// En stemplet periode. `end == nil` betyr at den pågår.
-public struct WorkPeriod: Sendable, Equatable {
+public struct WorkPeriod: Sendable, Equatable, Codable, Hashable {
     public var start: Date
     public var end: Date?
 
@@ -12,7 +12,7 @@ public struct WorkPeriod: Sendable, Equatable {
 }
 
 /// Det brukeren har valgt for en bestemt dag.
-public struct DayOptions: Sendable, Equatable {
+public struct DayOptions: Sendable, Equatable, Codable, Hashable {
     /// Overstyrt lunsjlengde. `nil` = standard (og kun over terskelen).
     public var lunchMinutes: Int?
     /// Om frokost trekkes denne dagen.

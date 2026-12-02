@@ -73,6 +73,7 @@ struct DaySections: View {
         case .manual: "hand.tap"
         case .geofence: "location"
         case .shortcut: "square.2.layers.3d"
+        case .widget: "widget.small"
         }
     }
 }

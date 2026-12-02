@@ -19,10 +19,15 @@ targets:
   Timegris:
     type: application
     platform: iOS
-    sources: [Timegris]
+    sources: [Timegris, Shared]
     dependencies:
       - package: TimegrisCore
+      - target: TimegrisWidgets
     scheme: {}
+    entitlements:
+      path: Timegris/Timegris.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.bakken606.timegris]
     info:
       path: Timegris/Info.plist
       properties:
@@ -32,6 +37,7 @@ targets:
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
+        NSSupportsLiveActivities: true
         NSLocationWhenInUseUsageDescription: Timegris bruker posisjonen for å lagre hvor arbeidsstedet ditt er.
         NSLocationAlwaysAndWhenInUseUsageDescription: Timegris bruker posisjonen i bakgrunnen for å stemple deg inn og ut automatisk når du kommer til eller forlater jobben.
     settings:
@@ -40,3 +46,27 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+
+  TimegrisWidgets:
+    type: app-extension
+    platform: iOS
+    sources: [TimegrisWidgets, Shared]
+    dependencies:
+      - package: TimegrisCore
+    info:
+      path: TimegrisWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Timegris
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: TimegrisWidgets/TimegrisWidgets.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.bakken606.timegris]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.bakken606.timegris.widgets
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) WIDGET"
