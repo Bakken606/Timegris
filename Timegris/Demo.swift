@@ -6,6 +6,12 @@ import TimegrisCore
 /// Bruker en database i minnet med eksempeldata, og rører ikke ekte data.
 enum Demo {
     static var isActive: Bool { UserDefaults.standard.bool(forKey: "demo") }
+    /// Viser én bestemt skjerm (for skjermbilder): rules, geolog, day, data.
+    static var screen: String? { isActive ? UserDefaults.standard.string(forKey: "screen") : nil }
+    /// Lar perioden fra i går stå åpen, så «Glemt å stemple ut?» vises.
+    static var stale: Bool { isActive && UserDefaults.standard.bool(forKey: "stale") }
+    /// Dagen med notat i eksempeldataene.
+    @MainActor static var noteDay: Date?
 
     @MainActor
     static func seed(_ context: ModelContext) {
@@ -29,6 +35,7 @@ enum Demo {
 
         var i = 0
         var timeOffDay: Date?
+        var yesterdayPeriod: Period?
         for offset in 1...16 {
             let day = cal.date(byAdding: .day, value: -offset, to: today)!
             if cal.isDateInWeekend(day) {
@@ -41,18 +48,31 @@ enum Demo {
             let p = pattern[i % pattern.count]
             i += 1
             let source: StampSource = i % 4 == 0 ? .manual : .geofence
-            context.insert(Period(start: at(day, p.0, p.1), end: at(day, p.2, p.3), source: source))
+            let period = Period(start: at(day, p.0, p.1), end: at(day, p.2, p.3), source: source)
+            context.insert(period)
+            if offset == 1 { yesterdayPeriod = period }
             if p.4 != nil || p.5 != nil || p.2 >= 17 {
                 let s = DaySetting(day: day)
                 s.lunchMinutes = p.4
                 s.breakfast = p.5
-                if p.2 >= 17 { s.note = "Ble igjen for å bli ferdig med leveransen til Bergen" }
+                if p.2 >= 17 {
+                    s.note = "Ble igjen for å bli ferdig med leveransen til Bergen"
+                    noteDay = day
+                }
                 context.insert(s)
             }
         }
 
         // I dag: innstemplet siden 07:02, med en kort tur ut.
-        context.insert(Period(start: at(today, 7, 2), end: nil, source: .geofence))
+        if stale {
+            if let yesterdayPeriod {
+                yesterdayPeriod.end = nil
+            } else {
+                context.insert(Period(start: at(cal.date(byAdding: .day, value: -1, to: today)!, 7, 2), end: nil, source: .geofence))
+            }
+        } else {
+            context.insert(Period(start: at(today, 7, 2), end: nil, source: .geofence))
+        }
 
         context.insert(BankRecord(date: cal.date(byAdding: .day, value: -17, to: today)!,
                                   minutes: 12 * 60, kind: .adjustment, note: "Startsaldo fra lista på kontoret"))

@@ -8,15 +8,23 @@ permissions:
 
 jobs:
   screenshots:
-    runs-on: macos-26
-    timeout-minutes: 30
+    runs-on: macos-15-intel
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+      - name: Velg nyeste Xcode
+        run: |
+          XC=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+          sudo xcode-select -s "$XC"
+          xcodebuild -version
       - name: Generer prosjekt
         run: brew install xcodegen && xcodegen generate
       - name: Start simulator
         run: |
-          DEVICE=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name=="iPhone 17 Pro")][0].udid')
+          DEVICE=$(xcrun simctl list devices available -j | jq -r '
+            [.devices | to_entries[] | select(.key | test("iOS-2[6-9]")) | .value[] | select(.name | startswith("iPhone"))]
+            | (map(select(.name == "iPhone 17 Pro")) + .)[0].udid')
+          echo "Bruker $DEVICE"
           echo "DEVICE=$DEVICE" >> $GITHUB_ENV
           xcrun simctl boot "$DEVICE"
           xcrun simctl bootstatus "$DEVICE" -b
@@ -34,16 +42,29 @@ jobs:
           xcrun simctl privacy "$DEVICE" grant location-always $APP_ID || true
           xcrun simctl status_bar "$DEVICE" override --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
           mkdir -p shots
-          for theme in light dark; do
-            xcrun simctl ui "$DEVICE" appearance $theme
-            for tab in 0 1 2 3; do
-              xcrun simctl terminate "$DEVICE" $APP_ID || true
-              xcrun simctl launch "$DEVICE" $APP_ID -demo YES -tab $tab \
-                -hasWorkplace YES -workLat 58.4590 -workLon 6.5440 -autoEnabled YES -reminderEnabled YES
-              sleep 10
-              xcrun simctl io "$DEVICE" screenshot "shots/$theme-$tab.png"
-            done
-          done
+          COMMON="-demo YES -hasWorkplace YES -workLat 58.4590 -workLon 6.5440 -autoEnabled YES -reminderEnabled YES"
+
+          shot() {
+            name=$1; shift
+            xcrun simctl terminate "$DEVICE" $APP_ID || true
+            xcrun simctl launch "$DEVICE" $APP_ID $COMMON "$@"
+            sleep 12
+            xcrun simctl io "$DEVICE" screenshot "shots/$name.png"
+          }
+
+          xcrun simctl ui "$DEVICE" appearance light
+          shot 1-i-dag -tab 0
+          shot 2-historikk -tab 1
+          shot 3-timebank -tab 2
+          shot 4-innstillinger -tab 3
+          shot 5-dag-med-notat -screen day
+          shot 6-regler -screen rules
+          shot 7-data -screen data
+          shot 8-geofence-logg -screen geolog
+          shot 9-glemt-utstempling -tab 0 -stale YES
+          xcrun simctl ui "$DEVICE" appearance dark
+          shot 10-i-dag-morkt -tab 0
+          shot 11-timebank-morkt -tab 2
           ls -la shots
       - name: Last opp til grenen «screenshots»
         run: |

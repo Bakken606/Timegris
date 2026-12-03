@@ -56,6 +56,14 @@ struct RootView: View {
     @State private var stalePeriod: Period?
 
     var body: some View {
+        if let screen = Demo.screen {
+            DemoScreen(name: screen)
+        } else {
+            tabs
+        }
+    }
+
+    private var tabs: some View {
         TabView(selection: $tab) {
             Tab("I dag", systemImage: "clock", value: 0) { TodayView() }
             Tab("Historikk", systemImage: "calendar", value: 1) { HistoryView() }
@@ -64,6 +72,7 @@ struct RootView: View {
         }
         .task {
             if !Demo.isActive { Notifier.requestAuthorization() }
+            stalePeriod = TimeStore.shared.staleOpenPeriod()
         }
         .onChange(of: scenePhase) { _, phase in
             // Innstillinger som frokost-standard kan ha endret seg, og Live Activity kan bare startes i forgrunnen.
@@ -73,5 +82,23 @@ struct RootView: View {
             }
         }
         .sheet(item: $stalePeriod) { ForgotStampOutSheet(period: $0) }
+    }
+}
+
+/// Enkeltskjermer for skjermbilder i demomodus.
+private struct DemoScreen: View {
+    let name: String
+
+    var body: some View {
+        NavigationStack {
+            switch name {
+            case "rules": RulesView()
+            case "geolog": GeofenceLogView()
+            case "day": DayDetailView(day: Demo.noteDay ?? Calendar.oslo.startOfDay(for: Date()))
+            default:
+                Form { DataSection() }
+                    .navigationTitle("Innstillinger")
+            }
+        }
     }
 }
