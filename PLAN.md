@@ -122,6 +122,7 @@ Krever: Apple Developer Program (99 USD/år) og en App Store Connect API-nøkkel
 
 ## 7. Gjøremål
 
-- [ ] Opplasting til TestFlight via GitHub Actions (signering + API-nøkkel), klar til utviklerkontoen er godkjent
-- [ ] Nye skjermbilder: «Glemt å stemple ut», Data-seksjonen og logg for automatisk stempling
+- [x] Opplasting til TestFlight via GitHub Actions (signering + API-nøkkel). Oppskrift i TESTFLIGHT.md
+- [x] Nye skjermbilder: «Glemt å stemple ut», Data-seksjonen, logg for automatisk stempling, regler og notat
+- [ ] (Bruker) Fullføre TESTFLIGHT.md når utviklerkontoen er godkjent
 - [ ] (Bruker) Finne nåværende saldo i timebanken på jobb, legges inn som startsaldo

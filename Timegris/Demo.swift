@@ -71,7 +71,9 @@ enum Demo {
                 context.insert(Period(start: at(cal.date(byAdding: .day, value: -1, to: today)!, 7, 2), end: nil, source: .geofence))
             }
         } else {
-            context.insert(Period(start: at(today, 7, 2), end: nil, source: .geofence))
+            // Innstemplet for 4 t 28 min siden, uansett når skjermbildet tas.
+            let start = min(at(today, 7, 2), Date().addingTimeInterval(-(4 * 3600 + 28 * 60)))
+            context.insert(Period(start: start, end: nil, source: .geofence))
         }
 
         context.insert(BankRecord(date: cal.date(byAdding: .day, value: -17, to: today)!,

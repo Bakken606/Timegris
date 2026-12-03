@@ -9,6 +9,9 @@ struct TimegrisApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
+                // Alltid norsk format og norsk tid i datovelgere, uansett telefonens språk.
+                .environment(\.locale, Locale(identifier: "nb_NO"))
+                .environment(\.timeZone, Calendar.oslo.timeZone)
         }
         .modelContainer(TimeStore.shared.container)
     }
