@@ -2,12 +2,14 @@
 
 Dette gjøres én gang, etter at Apple har godkjent utviklerkontoen. Alt gjøres i nettleseren, du trenger ikke Mac.
 
-## 1. Registrer app-ID-en
+## 1. Registrer app-ID-ene og app-gruppen
 
-1. Gå til [developer.apple.com/account/resources/identifiers](https://developer.apple.com/account/resources/identifiers/list) og trykk **+**.
-2. Velg **App IDs** → **App**.
-3. Description: `Timegris`. Bundle ID: velg **Explicit** og skriv `com.bakken606.timegris`.
-4. Under Capabilities, huk av **App Groups**. Trykk **Continue** → **Register**.
+På [developer.apple.com/account/resources/identifiers](https://developer.apple.com/account/resources/identifiers/list):
+
+1. **App-gruppe:** trykk **+** → **App Groups** → Description `Timegris`, Identifier `group.com.bakken606.timegris` → **Register**.
+2. **Appen:** trykk **+** → **App IDs** → **App**. Description `Timegris`, Bundle ID **Explicit** `com.bakken606.timegris`. Huk av **App Groups** → **Continue** → **Register**.
+3. **Widgetene:** samme som over, men Description `Timegris Widgets` og Bundle ID `com.bakken606.timegris.widgets`.
+4. Åpne hver av de to app-ID-ene, trykk **Configure** ved App Groups, velg `group.com.bakken606.timegris` og lagre.
 
 ## 2. Opprett appen i App Store Connect
 
